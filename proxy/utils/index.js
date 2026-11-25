@@ -6,10 +6,13 @@
 const { logger } = require("./logger");
 const { injectFingerprintJS, injectGoogleCaptcha } = require("./injectors");
 const { googleCaptchaCheck } = require("./captchaCheck");
+const { extractSessionId, sessionIdFromRequest } = require("./authSession");
 
 module.exports = {
   logger,
   injectFingerprintJS,
   injectGoogleCaptcha,
-  googleCaptchaCheck
+  googleCaptchaCheck,
+  extractSessionId,
+  sessionIdFromRequest,
 };
