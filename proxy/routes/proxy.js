@@ -47,6 +47,7 @@ const {
   injectFingerprintJS,
   injectGoogleCaptcha,
   googleCaptchaCheck,
+  sessionIdFromRequest,
 } = require("../utils");
 
 const {
@@ -67,18 +68,10 @@ const fetchBlockActions = async (req, _, next) => {
   logger.debug(
     `FETCH BLOCK ACTIONS FOR IP ${ip}: ${req._ipBlockActions} actions found`,
   );
-  req._deviceBlockActions = await getActionCountForDevice(
-    (
-      req.cookies.AUTH_SESSION_ID ??
-      req.cookies.AUTH_SESSION_ID_LEGACY ??
-      ""
-    ).split(".")[0],
-    "device",
-  );
+  const sessionId = sessionIdFromRequest(req);
+  req._deviceBlockActions = await getActionCountForDevice(sessionId, "device");
   logger.debug(
-    `FETCH BLOCK ACTIONS FOR DEVICE ${
-      req.cookies.AUTH_SESSION_ID ?? req.cookies.AUTH_SESSION_ID_LEGACY
-    }: ${req._deviceBlockActions} actions found`,
+    `FETCH BLOCK ACTIONS FOR DEVICE ${sessionId}: ${req._deviceBlockActions} actions found`,
   );
   next();
 };
@@ -89,11 +82,7 @@ const fetchCaptchaActions = async (req, _, next) => {
     req.socket.remoteAddress.split(":").at(-1);
   req._ipCaptchaActions = await getActionCountForIP(ip, "captcha");
   req._deviceCaptchaActions = await getActionCountForDevice(
-    (
-      req.cookies.AUTH_SESSION_ID ??
-      req.cookies.AUTH_SESSION_ID_LEGACY ??
-      ""
-    ).split(".")[0],
+    sessionIdFromRequest(req),
     "captcha",
   );
   next();
@@ -247,9 +236,7 @@ const ensureCaptchaProxyRes = async (responseBuffer, proxyRes, req, res) => {
       logger.debug("Login succeeded, notify user if new device.");
       await saveFingerprintToDeviceRelation(
         req.cookies.DEVICE_FINGERPRINT,
-        (
-          req.cookies.AUTH_SESSION_ID ?? req.cookies.AUTH_SESSION_ID_LEGACY
-        ).split(".")[0],
+        sessionIdFromRequest(req),
         token.sub,
       );
     } else {
@@ -279,9 +266,7 @@ const newDeviceLoginNotification2fa = async (proxyRes, req, res) => {
       logger.debug("Login succeeded, notify user if new device.");
       await saveFingerprintToDeviceRelation(
         req.cookies.DEVICE_FINGERPRINT,
-        (
-          req.cookies.AUTH_SESSION_ID ?? req.cookies.AUTH_SESSION_ID_LEGACY
-        ).split(".")[0],
+        sessionIdFromRequest(req),
         token.sub,
       );
     } else {
