@@ -61,3 +61,16 @@ class TestNewDeviceLoginNotification(BaseTest):
                 instanceFqdn: "portal.example.org"
             """)
         assert configmap.findone("data.INSTANCE_FQDN") == "portal.example.org"
+
+    def test_instance_fqdn_explicit_value_without_subdomains(self, chart):
+        configmap = self.render(chart, """
+            global:
+              nubusDeployment: true
+            proxy:
+              ingress:
+                enabled: false
+            handler:
+              appConfig:
+                instanceFqdn: "portal.example.org"
+            """)
+        assert configmap.findone("data.INSTANCE_FQDN") == "portal.example.org"

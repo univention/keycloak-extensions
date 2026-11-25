@@ -33,7 +33,12 @@ data:
   CAPTCHA_PROTECTION_ENABLE: "{{ .Values.handler.appConfig.captchaProtectionEnable }}"
   NEW_DEVICE_LOGIN_NOTIFICATION_ENABLE: "{{ .Values.handler.appConfig.newDeviceLoginNotificationEnable }}"
   NEW_DEVICE_LOGIN_SUBJECT: {{ .Values.handler.appConfig.newDeviceLoginSubject | quote }}
-  INSTANCE_FQDN: {{ coalesce .Values.handler.appConfig.instanceFqdn (include "keycloak-extensions.ingress.proxy.host" .) | default "" | quote }}
+  {{- $nubusHost := "" }}
+  {{- $keycloakSubDomain := dig "subDomains" "keycloak" "" .Values.global }}
+  {{- if and .Values.global.nubusDeployment $keycloakSubDomain .Values.global.domain }}
+  {{- $nubusHost = printf "%s.%s" $keycloakSubDomain .Values.global.domain }}
+  {{- end }}
+  INSTANCE_FQDN: {{ .Values.handler.appConfig.instanceFqdn | default .Values.proxy.ingress.host | default $nubusHost | quote }}
   SMTP_HOST: {{ include "keycloak-extensions.smtp.connection.host" . | quote }}
   SMTP_PORT: {{ include "keycloak-extensions.smtp.connection.port" . | quote }}
   SMTP_AUTH_ENABLED: {{ .Values.smtp.auth.enabled | quote }}
