@@ -80,6 +80,8 @@ services:
         condition: service_healthy
       database:
         condition: service_healthy
+      mailpit:
+        condition: service_started
     environment:
       # Keycloak
       KC_AUTH_URL: http://keycloak:8080/admin
@@ -105,13 +107,20 @@ services:
       IP_PROTECTION_ENABLE: "True"
       CAPTCHA_PROTECTION_ENABLE: "False"
       # Email
-      SMTP_HOST: mail.example.org
-      SMTP_PORT: 587
+      SMTP_HOST: mailpit
+      SMTP_PORT: 1025
+      SMTP_AUTH_ENABLED: "false"
+      SMTP_STARTTLS_ENABLED: "false"
       MAIL_FROM: univention@example.org
-      SMTP_USERNAME: user
-      SMTP_PASSWORD: somepassword
       NEW_DEVICE_LOGIN_SUBJECT: "Recent sign-in to a Nubus account on {fqdn}"
       INSTANCE_FQDN: id.example.org
+
+  mailpit:
+    # SMTP server catching the notification emails, the e2e tests read them through its API.
+    container_name: mailpit
+    image: axllent/mailpit:v1.35.1@sha256:1f1a10999bb1ff72519f4d2693b1e08d878dd90f3beeb6abb5ecf1889f960721
+    ports:
+      - 8025:8025
 
   database:
     # PostgreSQL database shared between proxy and handler containers.
@@ -168,6 +177,8 @@ services:
       handler:
         condition: service_started
       proxy:
+        condition: service_started
+      mailpit:
         condition: service_started
     # Share the network namespace of the proxy so the browsers reach it at
     # http://localhost:8181, the Keycloak hostname. Browsers treat localhost as

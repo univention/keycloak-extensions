@@ -98,7 +98,7 @@ tests:
   extends: ".compose-test"
   stage: "test"
   variables:
-    COMPOSE_TEST_SERVICES: "keycloak database proxy handler"
+    COMPOSE_TEST_SERVICES: "keycloak database mailpit proxy handler"
   script:
     - docker compose run --quiet-pull --name e2e-ci e2e-tests
   after_script:

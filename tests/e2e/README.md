@@ -10,11 +10,11 @@ playwright install  # installs required browsers
 ## How to run tests
 
 The tests expect the stack from the root `docker-compose.yaml`: the proxy, the handler, Keycloak with
-the `test` realm from `keycloak/test/realm-test.json`.
+the `test` realm from `keycloak/test/realm-test.json` and Mailpit receiving the notification emails.
 The easiest way to run them is
 
 ```
-docker compose up -d keycloak database proxy handler
+docker compose up -d keycloak database mailpit proxy handler
 docker compose run --rm e2e-tests
 docker compose down
 ```
@@ -22,6 +22,9 @@ docker compose down
 The `e2e-tests` container shares the network namespace of the proxy, so the browsers reach it at
 `http://localhost:8181`, which is also the Keycloak hostname. Browsers treat `localhost` as a secure
 context, which the `DEVICE_FINGERPRINT` cookie needs.
+
+Run `docker compose down` before running the tests again. The notification test needs a device that
+is not yet known for its user, and browser fingerprints are stable.
 
 To run the tests directly, use
 
@@ -41,6 +44,7 @@ We support the following custom command line options defined in `tests/conftest.
 Must be higher than `num-device-block`
 5. `release-duration`: Number of seconds after which blocks are released. Default is `60`.
 6. `realm`: Realm to attempt logins against. Defaults to `test`.
+7. `mailpit-url`: URL of the Mailpit API. Defaults to `http://mailpit:8025`.
 
 Some other useful supported options:
 
@@ -59,6 +63,7 @@ Some other useful supported options:
 | IP X block is released after a minute                                                                                   | `tests/test_block::test_ip_block`     |
 | IP X blocked, but IP Y can login                                                                                        | `tests/test_block::test_ip_block`     |
 | OIDC API block for IP address                                                                                           | `tests/test_block::test_api_ip_block` |
+| Login from a new device sends one notification email with device and session ID                                       | `tests/test_notification::test_new_device_login_notification` |
 | Requests are proxied to Keycloak unchanged                                                                              | `tests/test_proxy_routing`            |
 
 ## Page objects
