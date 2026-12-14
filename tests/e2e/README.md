@@ -9,12 +9,24 @@ playwright install  # installs required browsers
 
 ## How to run tests
 
-Please make sure you have the proxy running.
-
-Then just run the following command.
+The tests expect the stack from the root `docker-compose.yaml`: the proxy, the handler, Keycloak with
+the `test` realm from `keycloak/test/realm-test.json`.
+The easiest way to run them is
 
 ```
-pytest --base-url <proxy-base-url> --slowmo 500
+docker compose up -d keycloak database proxy handler
+docker compose run --rm e2e-tests
+docker compose down
+```
+
+The `e2e-tests` container shares the network namespace of the proxy, so the browsers reach it at
+`http://localhost:8181`, which is also the Keycloak hostname. Browsers treat `localhost` as a secure
+context, which the `DEVICE_FINGERPRINT` cookie needs.
+
+To run the tests directly, use
+
+```
+pytest --base-url http://localhost:8181 --slowmo 500
 ```
 
 Here `--slowmo` is required because the handler needs some time to block devices/IP, and this
@@ -22,13 +34,13 @@ makes the automated tests run at a human-like pace.
 
 We support the following custom command line options defined in `tests/conftest.py`
 
-1. `username`: Username to use when logging into the Keycloak admin console. Defaults to `"admin"`
-2. `password` Password to use when logging into the Keycloak admin console. Defaults to `"univention"`
+1. `username`: Username of the test user. Defaults to `"testuser"`
+2. `password` Password of the test user. Defaults to `"univention"`
 3. `num-device-block`: Number of failed login attempts for device block. Defaults to `5`.
 4. `num-ip-block`: Number of failed login attempts for IP block. Defaults to `7`.
 Must be higher than `num-device-block`
 5. `release-duration`: Number of seconds after which blocks are released. Default is `60`.
-6. `realm`: Realm to attempt logins against. Defaults to `master`.
+6. `realm`: Realm to attempt logins against. Defaults to `test`.
 
 Some other useful supported options:
 
@@ -36,15 +48,7 @@ Some other useful supported options:
 2. `slowmo`: Will run things in slow motion e.g. `--slowmo 500`
 3. `video`: Will save videos. Options are `on` or `retain-on-failure`. E.g. `--video on`
 
-### Running with `docker`
-
-```
-docker build -t e2e:latest .
-docker run -it --network="host" e2e:latest pytest --base-url http://localhost:8181 --slowmo 500
-
-```
-
-## Available tests
+## Tests
 
 | Test                                                                                                                    | Source                                |
 |-------------------------------------------------------------------------------------------------------------------------|---------------------------------------|
@@ -55,11 +59,12 @@ docker run -it --network="host" e2e:latest pytest --base-url http://localhost:81
 | IP X block is released after a minute                                                                                   | `tests/test_block::test_ip_block`     |
 | IP X blocked, but IP Y can login                                                                                        | `tests/test_block::test_ip_block`     |
 | OIDC API block for IP address                                                                                           | `tests/test_block::test_api_ip_block` |
+| Requests are proxied to Keycloak unchanged                                                                              | `tests/test_proxy_routing`            |
 
-## For test engineers
+## Page objects
 
 We use the [page object pattern](https://martinfowler.com/bliki/PageObject.html)
-to represent Keycloak admin pages. The page objects are in `src/pages`.
+to represent the Keycloak login form and the block pages of the proxy. The page objects are in `src/pages`.
 
 You can pip install the page objects as a package using
 

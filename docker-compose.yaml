@@ -6,34 +6,30 @@ services:
   # Environment of the pre-commit linter.
 
   keycloak:
-    # Test Keycloak instance already configured according to README.md
+    # Test Keycloak instance, the Nubus Keycloak image with the realm from keycloak/test/
     container_name: keycloak
-    image: quay.io/keycloak/keycloak:19.0.3@sha256:979743420b63a7c45fcd2cbaf0a0c528473fd28d6f4cd627969e1b4c39f6fcc0
-    # --import-realm skips the master realm Keycloak creates on first start; --override replaces it with the export.
+    image: artifacts.software-univention.de/nubus/images/keycloak:26.8.2-nubus3@sha256:c0493a99baafc96a9be3460bbe1d7e2a622bc76cb6cd9205d0e8a438b5909363
+    # Mounting into /opt/keycloak/data/import would make /opt/keycloak/data root-owned and unwritable.
     entrypoint: ["/bin/bash", "-c"]
     command:
       - >-
-        /opt/keycloak/bin/kc.sh import --file /opt/keycloak/data/import/realm-export.json --override true
-        && exec /opt/keycloak/bin/kc.sh start-dev --http-enabled=true
+        /opt/keycloak/bin/kc.sh import --file /realms/realm-test.json
+        && exec /opt/keycloak/bin/kc.sh start-dev
     volumes:
-      - ./keycloak/test/realm-export.json:/opt/keycloak/data/import/realm-export.json:ro
+      - ./keycloak/test/realm-test.json:/realms/realm-test.json:ro
     ports:
       - 5050:8080
     environment:
-      - KEYCLOAK_ADMIN=admin
-      - KEYCLOAK_ADMIN_PASSWORD=univention
-      - PROXY_ADDRESS_FORWARDING=true
-      - KC_PROXY=edge
-      - KC_HOSTNAME=proxy
-      - KC_HOSTNAME_PORT=8181
-      - KC_HOSTNAME_STRICT=false
-      - KC_HOSTNAME_STRICT_HTTPS=false
-      - KEYCLOAK_LOGLEVEL=ALL
-      - ROOT_LOGLEVEL=ALL
-      # The JDK 17 in Keycloak 19 throws a NullPointerException reading cgroup v2 limits on current CI nodes
-      - JAVA_OPTS_APPEND=-XX:-UseContainerSupport
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: univention
+      # The proxy forwards the client IP in X-Forwarded-For
+      KC_PROXY_HEADERS: xforwarded
+      KC_HOSTNAME: http://localhost:8181
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
+      KC_HTTP_ENABLED: "true"
+      KC_HEALTH_ENABLED: "true"
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8080/realms/master"]
+      test: ["CMD", "/opt/keycloak/bin/keycloak-healthcheck"]
       interval: 10s
       timeout: 5s
       retries: 18
@@ -89,7 +85,8 @@ services:
       KC_AUTH_URL: http://keycloak:8080/admin
       KC_USER: admin
       KC_PASS: univention
-      KC_REALM: master
+      KC_REALM: test
+      KC_USER_REALM: master
       # Database
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
@@ -171,7 +168,11 @@ services:
         condition: service_started
       proxy:
         condition: service_started
-    command: pytest --base-url http://proxy:8181 --slowmo 500 --video retain-on-failure
+    # Share the network namespace of the proxy so the browsers reach it at
+    # http://localhost:8181, the Keycloak hostname. Browsers treat localhost as
+    # a secure context, which the DEVICE_FINGERPRINT cookie needs.
+    network_mode: "service:proxy"
+    command: pytest --base-url http://localhost:8181 --slowmo 500 --video retain-on-failure
 
   # Environment which allows to run the tool "helm-docs". See the directory
   # "/helm" for more details.

@@ -2,6 +2,7 @@
 # SPDX-FileCopyrightText: 2023 Univention GmbH
 
 import datetime
+import functools
 import os
 import tempfile
 
@@ -9,18 +10,18 @@ from playwright.sync_api import expect, Error
 import pytest
 from slugify import slugify
 
-from pages.keycloak_admin.admin_login_page import AdminLoginPage
+from pages.login_page import LoginPage
 
 
 artifacts_folder = tempfile.TemporaryDirectory(prefix="playwright-pytest-")
 
 
 def pytest_addoption(parser):
-    parser.addoption("--username", default="admin",
-                     help="Keycloak admin login username"
+    parser.addoption("--username", default="testuser",
+                     help="Username of the test user"
                      )
     parser.addoption("--password", default="univention",
-                     help="Keycloak admin login password"
+                     help="Password of the test user"
                      )
     parser.addoption("--num-device-block", type=int, default=5,
                      help="Number of failed logins for device block"
@@ -31,7 +32,7 @@ def pytest_addoption(parser):
     parser.addoption("--release-duration", type=int, default=60,
                      help="Blocks are released after this many seconds"
                      )
-    parser.addoption("--realm", default="master",
+    parser.addoption("--realm", default="test",
                      help="Realm to attempt logins at"
                      )
 
@@ -141,39 +142,41 @@ chromium_ip_2_page = get_page("chromium", "127.0.0.13")
 
 
 @pytest.fixture
-def navigate_to_login_page_chromium_ip_1(chromium_ip_1_page):
-    admin_login_page = AdminLoginPage(chromium_ip_1_page)
-    admin_login_page.navigate()
-    return chromium_ip_1_page
+def login_page(base_url, realm):
+    return functools.partial(LoginPage, base_url=base_url, realm=realm)
 
 
-@pytest.fixture
-def navigate_to_login_page_chromium_ip_2(chromium_ip_2_page):
-    admin_login_page = AdminLoginPage(chromium_ip_2_page)
-    admin_login_page.navigate()
-    return chromium_ip_2_page
+def navigate_to_login_page(page_fixture_name):
+    @pytest.fixture
+    def navigate(request, login_page):
+        page = request.getfixturevalue(page_fixture_name)
+        login_page(page).navigate()
+        return page
+    return navigate
 
 
-@pytest.fixture
-def navigate_to_login_page_firefox_ip_1(firefox_ip_1_page):
-    admin_login_page = AdminLoginPage(firefox_ip_1_page)
-    admin_login_page.navigate()
-    return firefox_ip_1_page
+navigate_to_login_page_chromium_ip_1 = navigate_to_login_page(
+    "chromium_ip_1_page")
+navigate_to_login_page_chromium_ip_2 = navigate_to_login_page(
+    "chromium_ip_2_page")
+navigate_to_login_page_firefox_ip_1 = navigate_to_login_page(
+    "firefox_ip_1_page")
 
 
 @pytest.fixture
 def trigger_device_block_chromium_ip_1(navigate_to_login_page_chromium_ip_1,
+                                       login_page,
                                        username,
                                        wrong_password,
                                        num_device_block,
                                        release_duration
                                        ):
     page = navigate_to_login_page_chromium_ip_1
-    login_page = AdminLoginPage(page)
+    chromium_login_page = login_page(page)
     for _ in range(num_device_block):
-        login_page.login(username, wrong_password)
-        expect(login_page.invalid_login_message).to_be_visible()
-    login_page.login(username, wrong_password)
+        chromium_login_page.login(username, wrong_password)
+        expect(chromium_login_page.invalid_login_message).to_be_visible()
+    chromium_login_page.login(username, wrong_password)
     block_initiated_at = datetime.datetime.now()
     yield page
     now = datetime.datetime.now()
@@ -187,6 +190,7 @@ def trigger_device_block_chromium_ip_1(navigate_to_login_page_chromium_ip_1,
 @pytest.fixture
 def trigger_ip_block(navigate_to_login_page_chromium_ip_1,
                      navigate_to_login_page_firefox_ip_1,
+                     login_page,
                      username,
                      password,
                      wrong_password,
@@ -195,17 +199,17 @@ def trigger_ip_block(navigate_to_login_page_chromium_ip_1,
                      release_duration
                      ):
     chromium_ip_1_page = navigate_to_login_page_chromium_ip_1
-    login_page = AdminLoginPage(chromium_ip_1_page)
+    chromium_login_page = login_page(chromium_ip_1_page)
     for _ in range(num_device_block):
-        login_page.login(username, wrong_password)
-        expect(login_page.invalid_login_message).to_be_visible()
+        chromium_login_page.login(username, wrong_password)
+        expect(chromium_login_page.invalid_login_message).to_be_visible()
 
     firefox_ip_1_page = navigate_to_login_page_firefox_ip_1
-    login_page = AdminLoginPage(firefox_ip_1_page)
+    firefox_login_page = login_page(firefox_ip_1_page)
     for _ in range(num_ip_block - num_device_block):
-        login_page.login(username, wrong_password)
-        expect(login_page.invalid_login_message).to_be_visible()
-    login_page.login(username, wrong_password)
+        firefox_login_page.login(username, wrong_password)
+        expect(firefox_login_page.invalid_login_message).to_be_visible()
+    firefox_login_page.login(username, wrong_password)
     block_initiated_at = datetime.datetime.now()
     yield chromium_ip_1_page, firefox_ip_1_page
     now = datetime.datetime.now()
