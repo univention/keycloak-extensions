@@ -90,6 +90,9 @@ def test_sender(monkeypatch, env, smtp_class, starttls, login):
     assert server.sendmail.call_args.args[:2] == (
         "Nubus <no-reply@example.org>", RECEIVER)
     assert message["From"] == "Nubus <no-reply@example.org>"
+    assert message["Date"]
+    assert message["Message-ID"].endswith("@example.org>")
+    assert not message["Message-ID"].endswith(">>")
 
 
 @patch("modules.mail.smtplib.SMTP", side_effect=ConnectionRefusedError)

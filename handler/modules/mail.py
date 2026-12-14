@@ -35,6 +35,7 @@ import smtplib
 import socket
 import ssl
 from email.message import EmailMessage
+from email.utils import formatdate, make_msgid, parseaddr
 
 DEFAULT_SUBJECT = "Recent sign-in to a Nubus account on {fqdn}"
 
@@ -145,6 +146,12 @@ class SMTPSender:
         receiver = message["To"]
         if message["From"] is None:
             message["From"] = self.sender
+        if message["Date"] is None:
+            message["Date"] = formatdate(localtime=True)
+        if message["Message-ID"] is None:
+            sender_address = parseaddr(self.sender)[1]
+            message["Message-ID"] = make_msgid(
+                domain=sender_address.rpartition("@")[2] or None)
         logger.debug("Sending email to %s", receiver)
         context = ssl.create_default_context()
 
