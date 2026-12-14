@@ -6,9 +6,7 @@ import os
 import smtplib
 import socket
 import ssl
-from email.mime.multipart import MIMEMultipart
-from email.mime.text import MIMEText
-from urllib.parse import urlparse
+from email.message import EmailMessage
 
 DEFAULT_SUBJECT = "Recent sign-in to a Nubus account on {fqdn}"
 
@@ -17,65 +15,86 @@ BODY_TEMPLATE = """Information about recent account activity
 A sign-in to the following Nubus account was registered from a device or
 browser that has not been used for this account before.
 
-  Account:   {full_name}
-  E-mail:    {email}
-  Instance:  {fqdn}
-  Time:      {time}
+{account_details}
 
 No action is required if this sign-in is known and expected.
 
 If this sign-in is unknown, the password of the account should be changed
 immediately and the administrator of this Nubus instance should be informed.
 
-This message was sent automatically by Nubus at {fqdn}.
+This message was sent automatically by Nubus{at_fqdn}.
 
 --
 Reference for administrators:
-  Device ID: {device_id}
+  Device ID:  {device_id}
+  Session ID: {session_id}
 """
+
+logger = logging.getLogger(__name__)
 
 
 def get_instance_fqdn():
     """
     Public FQDN of the Nubus instance shown in the notification.
-
-    Uses `INSTANCE_FQDN` and falls back to the host name of `KC_AUTH_URL`.
     """
-    fqdn = os.environ.get("INSTANCE_FQDN", "").strip()
-    if fqdn:
-        return fqdn
-    return urlparse(os.environ.get("KC_AUTH_URL", "")).hostname or ""
+    return os.environ.get("INSTANCE_FQDN", "").strip()
 
 
 def render_subject(template, fqdn):
     """
-    Substitute `{fqdn}` in the configured subject.
-
-    A subject with other or unbalanced braces is used verbatim, so that a
-    custom subject never prevents the notification from being sent.
+    Substitute `{fqdn}` in the configured subject, everything else is kept as is.
     """
-    try:
-        return template.format(fqdn=fqdn)
-    except (KeyError, IndexError, ValueError):
-        return template
+    return template.replace("{fqdn}", fqdn)
 
 
-class Email:
-    def __init__(self, receiver, details):
-        """
-        :param receiver: email address of the user
-        :param details: dict with the keys `full_name`, `time` and `device_id`
-        """
-        self.receiver = receiver
-        self.fqdn = get_instance_fqdn()
-        self.message = MIMEMultipart()
-        self.message["To"] = receiver
-        self.message["Subject"] = render_subject(
-            os.environ.get("NEW_DEVICE_LOGIN_SUBJECT") or DEFAULT_SUBJECT,
-            self.fqdn,
+def render_body(receiver, details, fqdn):
+    """
+    Render the plain text body of the New Device Login notification.
+
+    Lines without a value, like the account name of a user without first and
+    last name, are left out.
+    """
+    account_details = "\n".join(
+        f"  {label:<10} {value}"
+        for label, value in (
+            ("Account:", details.get("full_name")),
+            ("E-mail:", receiver),
+            ("Instance:", fqdn),
+            ("Time:", details["time"]),
         )
-        self.message["From"] = os.environ.get("MAIL_FROM", None)
-        self.generate_body(details)
+        if value
+    )
+    return BODY_TEMPLATE.format(
+        account_details=account_details,
+        at_fqdn=f" at {fqdn}" if fqdn else "",
+        device_id=details["device_id"],
+        session_id=details["session_id"],
+    )
+
+
+def build_new_device_login_message(receiver, details, fqdn, subject_template=None):
+    """
+    Build the New Device Login notification for a user.
+
+    :param receiver: email address of the user
+    :param details: dict with the keys `full_name`, `time`, `device_id` and `session_id`
+    :param fqdn: public FQDN of the instance
+    :param subject_template: subject, `{fqdn}` is replaced with the instance FQDN
+    """
+    message = EmailMessage()
+    message["To"] = receiver
+    message["Subject"] = render_subject(
+        subject_template or DEFAULT_SUBJECT, fqdn)
+    message.set_content(render_body(receiver, details, fqdn))
+    return message
+
+
+class SMTPSender:
+    """
+    Send emails through the SMTP server configured in the environment.
+    """
+
+    def __init__(self):
         self.sender = os.environ.get("MAIL_FROM", None)
         self.smtp_user = os.environ.get("SMTP_USERNAME", None)
         self.smtp_pass = os.environ.get("SMTP_PASSWORD", None)
@@ -94,27 +113,11 @@ class Email:
             os.environ.get("SMTP_STARTTLS_ENABLED", "true").lower() == "true"
         )
 
-        # Configure logging
-        log_level = os.environ.get("LOG_LEVEL", "INFO")
-        logging.basicConfig(
-            format="%(asctime)s %(levelname)s %(message)s",
-            datefmt="%d/%m/%Y %I:%M:%S",
-            level=log_level,
-        )
-        self.logger = logging.getLogger(__name__)
-
-    def generate_body(self, details: dict):
-        body = BODY_TEMPLATE.format(
-            full_name=details["full_name"],
-            email=self.receiver,
-            fqdn=self.fqdn,
-            time=details["time"],
-            device_id=details["device_id"],
-        )
-        self.message.attach(MIMEText(body, "plain", "utf-8"))
-
-    def send(self):
-        self.logger.debug(f"Sending email to {self.receiver}")
+    def send(self, message: EmailMessage):
+        receiver = message["To"]
+        if message["From"] is None:
+            message["From"] = self.sender
+        logger.debug("Sending email to %s", receiver)
         context = ssl.create_default_context()
 
         try:
@@ -130,16 +133,14 @@ class Email:
                     server.ehlo()
                 if self.smtp_auth_enabled:
                     server.login(self.smtp_user, self.smtp_pass)
-                server.sendmail(self.sender, self.receiver,
-                                self.message.as_string())
-            self.logger.debug("Successfully sent email to %s", self.receiver)
+                server.sendmail(self.sender, receiver, message.as_string())
+            logger.debug("Successfully sent email to %s", receiver)
         except ConnectionRefusedError:
-            self.logger.error(
-                "Connection to mailserver %s refused", self.smtp_host)
+            logger.error("Connection to mailserver %s refused", self.smtp_host)
         except socket.gaierror:
-            self.logger.error(
+            logger.error(
                 "Hostname resolution failed. Check SMTP host address.")
         except Exception as e:
-            self.logger.error(
+            logger.error(
                 "An unexpected error occurred while sending the email: %s", e
             )

@@ -20,9 +20,10 @@ def session_id_from_device_id(device_id: str) -> str:
     """
     Return the Keycloak session ID for the stored device ID.
 
-    Since Keycloak 26 the AUTH_SESSION_ID cookie, which the proxy stores as
-    device ID, is the Base64 encoding of `<session ID>.<signature>`. The
-    session ID is what administrators find as `sessionId` in the Keycloak
+    Since Keycloak 26 the AUTH_SESSION_ID cookie is the Base64 encoding of
+    `<session ID>.<signature>`. The proxy decodes it before storing it, but
+    rows written by older proxy versions may still hold the encoded value.
+    The session ID is what administrators find as `sessionId` in the Keycloak
     login events. Values in any other format are returned unchanged.
     """
     try:
@@ -68,14 +69,24 @@ class Notifier:
             self.timezone = ZoneInfo("UTC")
             self.timezone_name = "UTC"
 
+        self.subject_template = os.environ.get("NEW_DEVICE_LOGIN_SUBJECT")
+        self.fqdn = mail.get_instance_fqdn()
+        self.sender = None
+        if self.enabled:
+            if not self.fqdn:
+                self.logger.warning(
+                    "INSTANCE_FQDN is not set, the New Device Login email will not name the instance.")
+            self.sender = mail.SMTPSender()
+
     def notify_user(self, user_id: str, details: dict):
         user = self.keycloak.get_user(user_id)
         user_email = user.get("email")
         self.logger.info(
-            "Notifying user %s about login at %s with device ID %s",
+            "Notifying user %s about login at %s with device ID %s and session ID %s",
             user_id,
             details["time"],
             details["device_id"],
+            details["session_id"],
         )
         if not user_email:
             self.logger.warning(
@@ -86,8 +97,13 @@ class Notifier:
             for part in (user.get("firstName") or "", user.get("lastName") or "")
             if part.strip()
         )
-        e = mail.Email(user_email, {**details, "full_name": full_name})
-        e.send()
+        message = mail.build_new_device_login_message(
+            user_email,
+            {**details, "full_name": full_name},
+            self.fqdn,
+            self.subject_template,
+        )
+        self.sender.send(message)
 
     def notify_new_logins(self):
         if not self.enabled:
@@ -112,7 +128,8 @@ class Notifier:
                     new_login.user_id,
                     {
                         "time": created_at,
-                        "device_id": session_id_from_device_id(
+                        "device_id": new_login.fingerprint_device_id,
+                        "session_id": session_id_from_device_id(
                             new_login.keycloak_device_id),
                     },
                 )
@@ -126,6 +143,11 @@ class Notifier:
                 )
                 self.logger.debug(e)
                 # NOTE: we cannot notify users with no email address
+                new_login.is_notified = True
+            except Exception:
+                # Don't let one login stop the handler, it would fail again on every restart
+                self.logger.exception(
+                    "Could not notify user %s about new login", new_login.user_id)
                 new_login.is_notified = True
 
         session.commit()
