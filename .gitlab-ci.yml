@@ -86,6 +86,14 @@ unit-tests:
     - pip install -r tests/requirements.txt
     - pytest -vv tests/handler
 
+proxy-unit-tests:
+  image: gitregistry.knut.univention.de/univention/dev/projects/keycloak/keycloak-extensions/keycloak-proxy:${RELEASE_VERSION}
+  stage: "test"
+  script:
+    - cd proxy
+    - npm ci --ignore-scripts
+    - npm test
+
 tests:
   extends: ".compose-test"
   stage: "test"
