@@ -4,7 +4,7 @@
   "description": "A proxy to intercept, modify and block requests to Keycloak",
   "main": "app.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "node --test"
   },
   "author": "Univention",
   "license": "AGPL-3.0-only",
