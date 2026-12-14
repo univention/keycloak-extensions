@@ -10,6 +10,7 @@ from playwright.sync_api import expect, Error
 import pytest
 from slugify import slugify
 
+from api.mailpit_api import MailpitAPI
 from pages.login_page import LoginPage
 
 
@@ -22,6 +23,9 @@ def pytest_addoption(parser):
                      )
     parser.addoption("--password", default="univention",
                      help="Password of the test user"
+                     )
+    parser.addoption("--mailpit-url", default="http://mailpit:8025",
+                     help="URL of the Mailpit API receiving the notification emails"
                      )
     parser.addoption("--num-device-block", type=int, default=5,
                      help="Number of failed logins for device block"
@@ -50,6 +54,11 @@ def password(pytestconfig):
 @pytest.fixture
 def realm(pytestconfig):
     return pytestconfig.option.realm
+
+
+@pytest.fixture
+def mailpit(pytestconfig):
+    return MailpitAPI(pytestconfig.getoption("--mailpit-url"))
 
 
 @pytest.fixture(scope="session")
@@ -139,6 +148,7 @@ def get_page(browser_name, ip):
 chromium_ip_1_page = get_page("chromium", "127.0.0.12")
 firefox_ip_1_page = get_page("firefox", "127.0.0.12")
 chromium_ip_2_page = get_page("chromium", "127.0.0.13")
+chromium_ip_3_page = get_page("chromium", "127.0.0.14")
 
 
 @pytest.fixture
@@ -159,6 +169,8 @@ navigate_to_login_page_chromium_ip_1 = navigate_to_login_page(
     "chromium_ip_1_page")
 navigate_to_login_page_chromium_ip_2 = navigate_to_login_page(
     "chromium_ip_2_page")
+navigate_to_login_page_chromium_ip_3 = navigate_to_login_page(
+    "chromium_ip_3_page")
 navigate_to_login_page_firefox_ip_1 = navigate_to_login_page(
     "firefox_ip_1_page")
 
