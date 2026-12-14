@@ -10,10 +10,6 @@ matches globs with dot:false by default), so requests such as
 proxy with a 404 instead of reaching Keycloak.
 """
 
-import base64
-import hashlib
-import secrets
-
 import requests
 
 REQUEST_TIMEOUT = 30
@@ -61,22 +57,13 @@ def test_jwks_endpoint_reaches_keycloak(base_url, realm):
 
 def test_login_page_reaches_keycloak(base_url, realm):
     """The OIDC login form must be proxied and get FingerprintJS injected."""
-    code_verifier = secrets.token_urlsafe(64)
-    code_challenge = (
-        base64.urlsafe_b64encode(hashlib.sha256(
-            code_verifier.encode()).digest())
-        .rstrip(b"=")
-        .decode()
-    )
     r = requests.get(
         f"{base_url}/realms/{realm}/protocol/openid-connect/auth",
         params={
-            "client_id": "security-admin-console",
+            "client_id": "e2e-tests",
             "response_type": "code",
             "scope": "openid",
-            "redirect_uri": f"{base_url}/admin/{realm}/console/",
-            "code_challenge": code_challenge,
-            "code_challenge_method": "S256",
+            "redirect_uri": f"{base_url}/realms/{realm}",
         },
         timeout=REQUEST_TIMEOUT,
     )
