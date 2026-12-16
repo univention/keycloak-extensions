@@ -99,6 +99,11 @@ tests:
   stage: "test"
   variables:
     COMPOSE_TEST_SERVICES: "keycloak database mailpit proxy handler"
+  before_script:
+    # Pull the Docker Hub images of the stack through the GitLab dependency proxy, see docker-compose.yaml.
+    - unset DOCKER_API_VERSION
+    - echo "${CI_DEPENDENCY_PROXY_PASSWORD}" | docker login --username "${CI_DEPENDENCY_PROXY_USER}" --password-stdin "${CI_DEPENDENCY_PROXY_SERVER}"
+    - !reference [".compose-test", "before_script"]
   script:
     - docker compose run --quiet-pull --name e2e-ci e2e-tests
   after_script:
