@@ -53,6 +53,12 @@ repos:
         entry: check-executables-have-shebangs
         language: python
         types: [text, executable]
+  - repo: "https://github.com/astral-sh/uv-pre-commit"
+    rev: "0.13.15"
+    hooks:
+      - id: "uv-lock"
+        args: ["--project", "handler"]
+        files: "^handler/(uv\\.lock|pyproject\\.toml)$"
   - repo: https://github.com/norwoodj/helm-docs
     rev: v1.12.0
     hooks:

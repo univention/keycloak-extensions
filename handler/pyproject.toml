@@ -1,0 +1,26 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# SPDX-FileCopyrightText: 2026 Univention GmbH
+
+[project]
+name = "keycloak-handler"
+version = "0.0.0"
+description = "Polls Keycloak events and stores the actions the keycloak-proxy enforces"
+license = {text = "AGPL-3.0-only"}
+# The image runs CPython 3.13 from ucs-distroless-python.
+requires-python = "==3.13.*"
+dependencies = [
+    "httpx==0.28.1",
+    "psycopg2-binary==2.9.12",
+    "python-keycloak==7.1.1",
+    "sqlalchemy==2.0.51",
+]
+
+[dependency-groups]
+dev = [
+    "mock==5.1.0",
+    "pytest==8.4.0",
+]
+
+[tool.uv]
+# The sources are flat modules started as a script, not an installable package.
+package = false

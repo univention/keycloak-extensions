@@ -31,6 +31,11 @@ package-helm-charts:
 .build-matrix: &build-matrix
   - IMAGE_NAME: "keycloak-handler"
     BUILD_CONTEXT: "$CI_PROJECT_DIR/handler"
+    BUILD_TARGET: "final"
+  - IMAGE_NAME: "keycloak-handler-test-runner"
+    BUILD_CONTEXT: "$CI_PROJECT_DIR/handler"
+    BUILD_TARGET: "test"
+    DOCKERFILE_PATH: "$CI_PROJECT_DIR/docker/keycloak-handler/Dockerfile"
   - IMAGE_NAME: "keycloak-proxy"
     BUILD_CONTEXT: "$CI_PROJECT_DIR/proxy"
   - IMAGE_NAME: "e2e-tests"
@@ -80,10 +85,10 @@ lint-helm-chart:
     - helm lint helm/keycloak-extensions --strict
 
 unit-tests:
-  image: gitregistry.knut.univention.de/univention/dev/projects/keycloak/keycloak-extensions/keycloak-handler:${RELEASE_VERSION}
+  # The handler image is distroless and has no shell for the job script.
+  image: gitregistry.knut.univention.de/univention/dev/projects/keycloak/keycloak-extensions/keycloak-handler-test-runner:${RELEASE_VERSION}
   stage: "test"
   script:
-    - pip install -r tests/requirements.txt
     - pytest -vv tests/handler
 
 proxy-unit-tests:

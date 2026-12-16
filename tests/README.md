@@ -4,21 +4,12 @@ This directory contains tests for the keycloak-extensions handler module. Follow
 
 ## Setup
 
-1. Create a virtual environment:
+Install the handler's locked dependencies and the test tools of its `dev` group with [uv](https://docs.astral.sh/uv/),
+from the repository root:
 
 ```bash
-# Create a virtual environment
-python -m venv .venv
-
-# Activate the virtual environment
-source .venv/bin/activate
-```
-
-2. Install the development requirements:
-
-```bash
-# Make sure you're in the handler directory with the virtual environment activated
-pip install -r tests/requirements.txt
+uv sync --project handler
+source handler/.venv/bin/activate
 ```
 
 ## Running Tests
