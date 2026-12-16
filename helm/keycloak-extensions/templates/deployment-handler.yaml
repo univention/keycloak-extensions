@@ -118,7 +118,7 @@ spec:
           livenessProbe:
             exec:
               command:
-                - /bin/bash
+                - python3
                 - -c
                 - |
                   {{- .Values.handler.livenessProbe.command | nindent 18 }}
@@ -134,7 +134,7 @@ spec:
           readinessProbe:
             exec:
               command:
-                - /bin/bash
+                - python3
                 - -c
                 - |
                   {{- .Values.handler.readinessProbe.command | nindent 18 }}
@@ -150,7 +150,7 @@ spec:
           startupProbe:
             exec:
               command:
-                - /bin/bash
+                - python3
                 - -c
                 - |
                   {{- .Values.handler.startupProbe.command | nindent 18 }}

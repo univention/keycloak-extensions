@@ -53,7 +53,7 @@ A Helm chart for Kubernetes with its extensions
 | handler.ingress | object | `{"enabled":false}` | Kubernetes ingress |
 | handler.ingress.enabled | bool | `false` | Set this to `true` in order to enable the installation on Ingress related objects. |
 | handler.lifecycleHooks | object | `{}` |  |
-| handler.livenessProbe.command | string | `"exit 0\n"` |  |
+| handler.livenessProbe.command | string | `"pass"` |  |
 | handler.livenessProbe.enabled | bool | `true` |  |
 | handler.livenessProbe.failureThreshold | int | `6` |  |
 | handler.livenessProbe.initialDelaySeconds | int | `30` |  |
@@ -63,7 +63,7 @@ A Helm chart for Kubernetes with its extensions
 | handler.nodeSelector | object | `{}` |  |
 | handler.podAnnotations | object | `{}` |  |
 | handler.podSecurityContext | object | `{}` |  |
-| handler.readinessProbe.command | string | `"exit 0\n"` |  |
+| handler.readinessProbe.command | string | `"pass"` |  |
 | handler.readinessProbe.enabled | bool | `true` |  |
 | handler.readinessProbe.failureThreshold | int | `6` |  |
 | handler.readinessProbe.initialDelaySeconds | int | `5` |  |
@@ -88,7 +88,7 @@ A Helm chart for Kubernetes with its extensions
 | handler.service.ports | object | `{}` | Additional custom annotations to add to service. |
 | handler.serviceAccount | object | `{"annotations":{},"automountServiceAccountToken":false,"create":true,"labels":{},"name":""}` | Additional custom annotations to add to deployments. |
 | handler.serviceAccount.labels | object | `{}` | Additional custom labels for the ServiceAccount. |
-| handler.startupProbe.command | string | `"exit 0\n"` |  |
+| handler.startupProbe.command | string | `"pass"` |  |
 | handler.startupProbe.enabled | bool | `true` |  |
 | handler.startupProbe.failureThreshold | int | `15` |  |
 | handler.startupProbe.initialDelaySeconds | int | `30` |  |
