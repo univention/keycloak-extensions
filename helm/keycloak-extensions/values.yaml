@@ -165,7 +165,7 @@ handler:
   ## @param handler.livenessProbe.timeoutSeconds Timeout seconds for livenessProbe
   ## @param handler.livenessProbe.failureThreshold Failure threshold for livenessProbe
   ## @param handler.livenessProbe.successThreshold Success threshold for livenessProbe
-  ## @param handler.livenessProbe.command Command for the livenessProbe
+  ## @param handler.livenessProbe.command Python code the livenessProbe runs with python3 -c
   ##
   livenessProbe:
     enabled: true
@@ -174,15 +174,15 @@ handler:
     timeoutSeconds: 5
     failureThreshold: 6
     successThreshold: 1
-    command: |
-      exit 0
+    # The image has no shell; this only checks that python3 starts.
+    command: "pass"
   ## @param handler.readinessProbe.enabled Enable readinessProbe on PostgreSQL Primary containers
   ## @param handler.readinessProbe.initialDelaySeconds Initial delay seconds for readinessProbe
   ## @param handler.readinessProbe.periodSeconds Period seconds for readinessProbe
   ## @param handler.readinessProbe.timeoutSeconds Timeout seconds for readinessProbe
   ## @param handler.readinessProbe.failureThreshold Failure threshold for readinessProbe
   ## @param handler.readinessProbe.successThreshold Success threshold for readinessProbe
-  ## @param handler.readinessProbe.command Command for the readinessProbe
+  ## @param handler.readinessProbe.command Python code the readinessProbe runs with python3 -c
   ##
   readinessProbe:
     enabled: true
@@ -191,15 +191,15 @@ handler:
     timeoutSeconds: 5
     failureThreshold: 6
     successThreshold: 1
-    command: |
-      exit 0
+    # The image has no shell; this only checks that python3 starts.
+    command: "pass"
   ## @param handler.startupProbe.enabled Enable startupProbe on PostgreSQL Primary containers
   ## @param handler.startupProbe.initialDelaySeconds Initial delay seconds for startupProbe
   ## @param handler.startupProbe.periodSeconds Period seconds for startupProbe
   ## @param handler.startupProbe.timeoutSeconds Timeout seconds for startupProbe
   ## @param handler.startupProbe.failureThreshold Failure threshold for startupProbe
   ## @param handler.startupProbe.successThreshold Success threshold for startupProbe
-  ## @param handler.startupProbe.command Command for the startupProbe
+  ## @param handler.startupProbe.command Python code the startupProbe runs with python3 -c
   ##
   startupProbe:
     enabled: true
@@ -208,8 +208,8 @@ handler:
     timeoutSeconds: 1
     failureThreshold: 15
     successThreshold: 1
-    command: |
-      exit 0
+    # The image has no shell; this only checks that python3 starts.
+    command: "pass"
   ## @param handler.customLivenessProbe Custom livenessProbe that overrides the default one
   ##
   customLivenessProbe: {}
