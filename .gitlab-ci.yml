@@ -67,7 +67,7 @@ push-image-external:
 
 container-release-attestation:
   parallel:
-    matrix: *build-matrix
+    matrix: *publish-matrix
 
 lint-helm-chart:
   stage: "lint"
