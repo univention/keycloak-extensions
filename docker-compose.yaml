@@ -8,7 +8,7 @@ services:
   keycloak:
     # Test Keycloak instance, the Nubus Keycloak image with the realm from keycloak/test/
     container_name: keycloak
-    image: artifacts.software-univention.de/nubus/images/keycloak:26.8.2-nubus3@sha256:c0493a99baafc96a9be3460bbe1d7e2a622bc76cb6cd9205d0e8a438b5909363
+    image: artifacts.software-univention.de/nubus/images/keycloak:26.8.3-nubus3@sha256:9dec2e7c28f078830f391e8845ebbcc533e0c59b9ff474009a133248e327a300
     # Mounting into /opt/keycloak/data/import would make /opt/keycloak/data root-owned and unwritable.
     entrypoint: ["/bin/bash", "-c"]
     command:
