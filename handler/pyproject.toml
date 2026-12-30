@@ -9,16 +9,16 @@ license = {text = "AGPL-3.0-only"}
 # The image runs CPython 3.13 from ucs-distroless-python.
 requires-python = "==3.13.*"
 dependencies = [
-    "httpx==0.28.1",
-    "psycopg2-binary==2.9.12",
+    "httpx==0.29.0",
+    "psycopg2-binary==2.9.13",
     "python-keycloak==7.1.1",
-    "sqlalchemy==2.0.51",
+    "sqlalchemy==2.1.10",
 ]
 
 [dependency-groups]
 dev = [
-    "mock==5.1.0",
-    "pytest==8.4.0",
+    "mock==5.2.0",
+    "pytest==8.4.2",
 ]
 
 [tool.uv]
